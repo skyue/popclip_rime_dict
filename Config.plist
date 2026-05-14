@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Extension Name</key>
+	<string>五笔词库管理</string>
+	<key>Extension Identifier</key>
+	<string>com.wubi.dict.manager.popclip.extension</string>
+	<key>Extension Description</key>
+	<string>管理 Rime 五笔词库 - 选中 =词组 快速造词或置顶</string>
+	<key>Options</key>
+	<array>
+		<dict>
+			<key>Option Identifier</key>
+			<string>dict_file</string>
+			<key>Option Type</key>
+			<string>string</string>
+			<key>Option Label</key>
+			<string>词库文件</string>
+			<key>Option Default Value</key>
+			<string>/Users/skyue/Documents/rime_config/wubi86_jidian.dict.yaml</string>
+		</dict>
+		<dict>
+			<key>Option Identifier</key>
+			<string>backup_dir</string>
+			<key>Option Type</key>
+			<string>string</string>
+			<key>Option Label</key>
+			<string>词库备份目录</string>
+			<key>Option Default Value</key>
+			<string>/Users/skyue/Documents/rime_config/backups</string>
+		</dict>
+	</array>
+	<key>Actions</key>
+	<array>
+		<dict>
+			<key>Title</key>
+			<string>ㄓ</string>
+			<key>Shell Script File</key>
+			<string>wubi-manager.sh</string>
+			<key>Regular Expression</key>
+			<string>.+</string>
+		</dict>
+	</array>
+</dict>
+</plist>
