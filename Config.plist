@@ -18,7 +18,7 @@
 			<key>Option Label</key>
 			<string>词库文件</string>
 			<key>Option Default Value</key>
-			<string>/Users/skyue/Documents/rime_config/wubi86_jidian.dict.yaml</string>
+			<string>~/Library/Rime/wubi86_jidian.dict.yaml</string>
 		</dict>
 		<dict>
 			<key>Option Identifier</key>
@@ -28,7 +28,7 @@
 			<key>Option Label</key>
 			<string>词库备份目录</string>
 			<key>Option Default Value</key>
-			<string>/Users/skyue/Documents/rime_config/backups</string>
+			<string>~/Documents/rime_config/backups</string>
 		</dict>
 	</array>
 	<key>Actions</key>
