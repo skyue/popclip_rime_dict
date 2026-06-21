@@ -5,8 +5,8 @@
 # 配置项 - 从 PopClip options 读取
 # 用户可在 PopClip 偏好设置的齿轮图标中修改
 # ============================================
-DICT_FILE="${POPCLIP_OPTION_DICT_FILE:-/Users/skyue/Documents/rime_config/wubi86_jidian.dict.yaml}"
-BACKUP_DIR="${POPCLIP_OPTION_BACKUP_DIR:-/Users/skyue/Documents/rime_config/backups}"
+DICT_FILE="${POPCLIP_OPTION_DICT_FILE:-~/Library/Rime/wubi86_jidian.dict.yaml}"
+BACKUP_DIR="${POPCLIP_OPTION_BACKUP_DIR:-~/Documents/rime_config/backups}"
 
 # ============================================
 # 工具函数
@@ -25,7 +25,7 @@ check_dict_file() {
 backup_dict() {
     mkdir -p "$BACKUP_DIR"
     local timestamp=$(date +%Y%m%d_%H%M%S)
-    local backup_file="${BACKUP_DIR}/wubi86_jidian.dict.yaml.${timestamp}.bak"
+    local backup_file="${BACKUP_DIR}/$(basename "$DICT_FILE").${timestamp}.bak"
     cp "$DICT_FILE" "$backup_file"
     echo "已备份到: $backup_file"
 }
