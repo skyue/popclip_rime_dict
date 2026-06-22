@@ -38,12 +38,19 @@ find_yaml_header_end() {
     grep -n '^\.\.\.$' "$DICT_FILE" | head -1 | cut -d: -f1
 }
 
+# 检测词典排序模式（读取 YAML 头部的 sort: 字段）
+detect_sort_mode() {
+    local mode=$(sed -n '/^\.\.\.$/q; /^sort:/p' "$DICT_FILE" | sed 's/^sort:[[:space:]]*//' | tr -d ' ')
+    echo "${mode:-original}"
+}
+
 # 添加词组到词库
 # 参数：$1=词组, $2=编码, $3=权重(可选，默认10)
 add_word_to_dict() {
     local word="$1"
     local code="$2"
     local weight="${3:-10}"
+    local sort_mode=$(detect_sort_mode)
     
     # 检查是否已存在相同的词+编码组合
     if grep -q "^${word}	${code}	" "$DICT_FILE"; then
@@ -51,26 +58,32 @@ add_word_to_dict() {
         return 1
     fi
     
-    # 找到合适的插入位置（严格按字典序）
-    # 逻辑：找到第一个字典序大于 target_code 的行，插入到它前面
-    # 如果所有编码都小于 target_code，则插入到末尾
     local header_end=$(find_yaml_header_end)
-    local insert_line=$(awk -F'\t' -v code="$code" -v hdr="$header_end" '
-        BEGIN { found = 0 }
-        NR > hdr && NF >= 2 {
-            if ($2 > code && !found) {
-                print NR - 1
-                found = 1
-                exit
-            }
-        }
-        END {
-            if (!found && NR > hdr) print NR
-        }
-    ' "$DICT_FILE")
     
-    # 取第一行（防止 awk 输出多行）
-    insert_line=$(echo "$insert_line" | head -1)
+    if [ "$sort_mode" = "by_weight" ]; then
+        # by_weight 模式：直接追加到末尾，不按编码排序
+        local insert_line=$(awk 'END{print NR}' "$DICT_FILE")
+    else
+        # original 模式：找到合适的插入位置（严格按字典序）
+        # 逻辑：找到第一个字典序大于 target_code 的行，插入到它前面
+        # 如果所有编码都小于 target_code，则插入到末尾
+        local insert_line=$(awk -F'\t' -v code="$code" -v hdr="$header_end" '
+            BEGIN { found = 0 }
+            NR > hdr && NF >= 2 {
+                if ($2 > code && !found) {
+                    print NR - 1
+                    found = 1
+                    exit
+                }
+            }
+            END {
+                if (!found && NR > hdr) print NR
+            }
+        ' "$DICT_FILE")
+        
+        # 取第一行（防止 awk 输出多行）
+        insert_line=$(echo "$insert_line" | head -1)
+    fi
     
     if [ -z "$insert_line" ]; then
         insert_line=$(awk 'END{print NR}' "$DICT_FILE")
@@ -92,6 +105,16 @@ ${word}	${code}	${weight}" "$DICT_FILE"
 # 置顶词组（同一编码内置顶）
 # 参数：$1=词组
 promote_word_in_dict() {
+    local word="$1"
+    local sort_mode=$(detect_sort_mode)
+    
+    # by_weight 模式：提升权重值来置顶，不移动行位置
+    if [ "$sort_mode" = "by_weight" ]; then
+        promote_word_by_weight "$word"
+        return $?
+    fi
+    
+    # original 模式：通过移动行位置来置顶
     local word="$1"
     
     # 查找词组所在行
@@ -130,6 +153,41 @@ promote_word_in_dict() {
 ${line_content}" "$DICT_FILE"
     
     echo "已置顶: ${word} (编码: ${code})"
+    return 0
+}
+
+# by_weight 模式下的置顶：提高权重值，不移动行位置
+promote_word_by_weight() {
+    local word="$1"
+    
+    # 查找词组所在行
+    local line_info=$(grep -n "^${word}	" "$DICT_FILE" | head -1)
+    if [ -z "$line_info" ]; then
+        echo "词组不存在: ${word}"
+        return 1
+    fi
+    
+    local line_num=$(echo "$line_info" | cut -d: -f1)
+    local line_content=$(echo "$line_info" | cut -d: -f2-)
+    local code=$(echo "$line_content" | cut -f2)
+    local current_weight=$(echo "$line_content" | cut -f3)
+    local header_end=$(find_yaml_header_end)
+    
+    # 找到同编码的最大权重
+    local max_weight=$(awk -F'\t' -v code="$code" -v hdr="$header_end" '
+        NR > hdr && $2 == code && $3 ~ /^[0-9]+$/ {
+            if ($3+0 > max) max = $3+0
+        }
+        END { print max+0 }
+    ' "$DICT_FILE")
+    
+    # 新权重 = 同编码最大权重 + 10
+    local new_weight=$((max_weight + 10))
+    
+    # 用 sed 替换行末的权重值
+    sed -i '' "${line_num}s/[[:space:]][0-9]*$/	${new_weight}/" "$DICT_FILE"
+    
+    echo "已置顶: ${word} (权重: ${current_weight:-?} → ${new_weight})"
     return 0
 }
 
